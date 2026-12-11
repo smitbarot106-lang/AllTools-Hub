@@ -45,6 +45,12 @@
 
   function words(s) { return s.match(/[\p{L}\p{N}]+/gu) || []; }
   function cap(w) { return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); }
+  var MAX_TEXT_CHARS = 500000;
+  function checkLen(s, label) {
+    if (typeof s === 'string' && s.length > MAX_TEXT_CHARS) {
+      throw new Error((label || 'Input') + ' is too large (max ' + fmt(MAX_TEXT_CHARS, 0) + ' characters).');
+    }
+  }
 
   /* ---------- unit converters ---------- */
   function converter(o) {
@@ -82,6 +88,7 @@
       keywords: ['character counter', 'letters', 'sentences', 'paragraphs', 'reading time', 'count'],
       fields: [{ name: 'text', label: 'Your text', type: 'textarea', rows: 9, placeholder: 'Type or paste your text here...' }],
       run: function (v) {
+        checkLen(v.text, 'Your text');
         var t = v.text, trimmed = t.trim();
         var w = trimmed ? trimmed.split(/\s+/).length : 0;
         var sentences = t.split(/[.!?]+(?=\s|$)/).filter(function (s) { return /[\p{L}\p{N}]/u.test(s); }).length;
@@ -110,6 +117,7 @@
           ['camel', 'camelCase'], ['pascal', 'PascalCase'], ['snake', 'snake_case'], ['kebab', 'kebab-case']] }
       ],
       run: function (v) {
+        checkLen(v.text, 'Your text');
         var s = v.text;
         if (!s.trim()) throw new Error('Please type or paste some text first.');
         var w = words(s), out;
@@ -142,6 +150,7 @@
         { name: 'empty', label: 'Remove empty lines', type: 'checkbox', default: false }
       ],
       run: function (v) {
+        checkLen(v.text, 'Your list');
         if (!v.text.trim()) throw new Error('Please paste a list first.');
         var lines = v.text.split(/\r?\n/), seen = {}, out = [];
         lines.forEach(function (l) {
@@ -169,9 +178,12 @@
       ],
       note: 'Accents are removed (café becomes cafe). Letters from non-Latin alphabets, such as Hindi or Chinese, cannot be turned into slug letters and are left out.',
       run: function (v) {
+        checkLen(v.text, 'Title or text');
         if (!v.text.trim()) throw new Error('Please type a title first.');
-        var s = v.text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, v.sep);
-        s = s.replace(new RegExp('^' + v.sep + '+|' + v.sep + '+$', 'g'), '');
+        var sep = v.sep === '_' ? '_' : '-';
+        var s = v.text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, sep);
+        while (s.charAt(0) === sep) s = s.slice(1);
+        while (s.charAt(s.length - 1) === sep) s = s.slice(0, -1);
         if (!s) throw new Error('No English letters or numbers were found, so no slug could be made.');
         return { text: s, textLabel: 'Your slug' };
       }
@@ -284,9 +296,16 @@
       ],
       run: function (v) {
         if (!v.dob) throw new Error('Please choose a date of birth.');
-        var p = function (s) { var x = s.split('-').map(Number); return { y: x[0], m: x[1], d: x[2] }; };
-        var b = p(v.dob), a;
-        if (v.asof) a = p(v.asof); else { var n = new Date(); a = { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() }; }
+        var p = function (s, label) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw new Error('Please enter a valid ' + label + '.');
+          var x = s.split('-').map(Number), dt = new Date(Date.UTC(x[0], x[1] - 1, x[2]));
+          if (dt.getUTCFullYear() !== x[0] || dt.getUTCMonth() !== x[1] - 1 || dt.getUTCDate() !== x[2]) {
+            throw new Error('Please enter a valid ' + label + '.');
+          }
+          return { y: x[0], m: x[1], d: x[2] };
+        };
+        var b = p(v.dob, 'date of birth'), a;
+        if (v.asof) a = p(v.asof, '"Age on this date" date'); else { var n = new Date(); a = { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() }; }
         var bu = Date.UTC(b.y, b.m - 1, b.d), au = Date.UTC(a.y, a.m - 1, a.d);
         if (bu > au) throw new Error('The date of birth must be before the "Age on this date" date.');
         var y = a.y - b.y, m = a.m - b.m, d = a.d - b.d;
@@ -382,6 +401,7 @@
         { name: 'indent', label: 'Indentation (for Format)', type: 'select', default: '2', options: [['2', '2 spaces'], ['4', '4 spaces'], ['tab', 'Tab']] }
       ],
       run: function (v) {
+        checkLen(v.text, 'Your JSON');
         if (!v.text.trim()) throw new Error('Please paste some JSON first.');
         var data;
         try { data = JSON.parse(v.text); } catch (e) { throw new Error('This is not valid JSON. ' + e.message); }
@@ -405,6 +425,7 @@
       ],
       note: 'Base64 is not encryption. Anyone can decode it, so never use it to hide passwords.',
       run: function (v) {
+        checkLen(v.text, 'Input');
         if (!v.text.trim()) throw new Error('Please enter some text first.');
         if (v.mode === 'encode') {
           var bytes = new TextEncoder().encode(v.text), bin = '';
@@ -435,6 +456,7 @@
           ['component', 'Encode a piece of text (for example, a search word)'], ['full', 'Encode a full web address (keeps : / ? & =)'], ['decode', 'Decode (turn %20 codes back into text)']] }
       ],
       run: function (v) {
+        checkLen(v.text, 'Input');
         if (!v.text.trim()) throw new Error('Please enter some text first.');
         try {
           if (v.mode === 'decode') return { text: decodeURIComponent(v.text), textLabel: 'Decoded text' };

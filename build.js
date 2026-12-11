@@ -7,12 +7,14 @@ const path = require('path');
 const { TOOLS, CATEGORIES } = require('./tools.js');
 
 const ROOT = __dirname;
+const USE_DIST = process.argv.includes('--dist');
+const OUT_DIR = USE_DIST ? path.join(ROOT, 'dist') : ROOT;
 const SITE = 'https://alltools-hub.pages.dev';
 const TODAY = '2026-11-14';
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const catOf = id => CATEGORIES.find(c => c.id === id);
 const write = (rel, text) => {
-  const f = path.join(ROOT, rel);
+  const f = path.join(OUT_DIR, rel);
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, text);
 };
@@ -98,15 +100,14 @@ function layout(o) {
 <meta name="twitter:image" content="${SITE}/og-image.svg">${o.noindex ? '\n<meta name="robots" content="noindex">' : ''}${o.extraHead ? '\n' + o.extraHead : ''}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4624647370340615"
-     crossorigin="anonymous"></script>
+<meta name="google-adsense-account" content="ca-pub-4624647370340615">
 <script src="/site.js"></script>${ld}
 </head>
 <body${o.bodyAttr || ''}>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header"><div class="wrap bar">
-<a class="brand" href="/index.html">${LOGO}<span>AllTools Hub</span></a>
-<nav class="nav" aria-label="Main"><a href="/index.html#all-tools">All tools</a><a href="/about.html">About</a><a href="/contact.html">Contact</a></nav>
+<a class="brand" href="/">${LOGO}<span>AllTools Hub</span></a>
+<nav class="nav" aria-label="Main"><a href="/#all-tools">All tools</a><a href="/about">About</a><a href="/contact">Contact</a></nav>
 <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch between light and dark mode" aria-pressed="false">${THEME_ICON}</button>
 </div></header>
 <main id="main">
@@ -114,9 +115,9 @@ ${o.body}
 </main>
 <footer class="site-footer"><div class="wrap">
 <div class="foot">
-<div class="foot-about"><a class="brand" href="/index.html">${LOGO}<span>AllTools Hub</span></a><p>Free online tools that work in your browser. Nothing you type is sent to our servers.</p></div>
-<div><h2>Tools</h2><ul>${CATEGORIES.map(c => `<li><a href="/index.html#cat-${c.id}">${esc(c.name)}</a></li>`).join('')}</ul></div>
-<div><h2>Site</h2><ul><li><a href="/about.html">About</a></li><li><a href="/contact.html">Contact</a></li><li><a href="/privacy.html">Privacy Policy</a></li><li><a href="/terms.html">Terms and Conditions</a></li><li><a href="/disclaimer.html">Disclaimer</a></li></ul></div>
+<div class="foot-about"><a class="brand" href="/">${LOGO}<span>AllTools Hub</span></a><p>Free online tools that work in your browser. Nothing you type is sent to our servers.</p></div>
+<div><h2>Tools</h2><ul>${CATEGORIES.map(c => `<li><a href="/#cat-${c.id}">${esc(c.name)}</a></li>`).join('')}</ul></div>
+<div><h2>Site</h2><ul><li><a href="/about">About</a></li><li><a href="/contact">Contact</a></li><li><a href="/privacy">Privacy Policy</a></li><li><a href="/terms">Terms and Conditions</a></li><li><a href="/disclaimer">Disclaimer</a></li></ul></div>
 </div>
 <p class="copy">&copy; 2026 AllTools Hub. All rights reserved.</p>
 </div></footer>
@@ -126,7 +127,7 @@ ${o.scripts || ''}
 `;
 }
 
-const row = t => `<li><a href="/${t.id}.html"><span class="g" aria-hidden="true">${esc(t.icon)}</span><span class="n">${esc(t.name)}</span><span class="d">${esc(t.desc)}</span></a></li>`;
+const row = t => `<li><a href="/${t.id}"><span class="g" aria-hidden="true">${esc(t.icon)}</span><span class="n">${esc(t.name)}</span><span class="d">${esc(t.desc)}</span></a></li>`;
 
 /* ---------- home ---------- */
 function home() {
@@ -154,9 +155,9 @@ function home() {
 
 <div id="browse"><div class="wrap">
 <section class="block"><div class="block-head"><h2>Featured</h2></div>
-<div class="feature-grid">${featured.map((t, i) => `<a class="feature f${i + 1}" href="/${t.id}.html"><span class="f-ico" aria-hidden="true">${esc(t.icon)}</span><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p></a>`).join('')}</div></section>
+<div class="feature-grid">${featured.map((t, i) => `<a class="feature f${i + 1}" href="/${t.id}"><span class="f-ico" aria-hidden="true">${esc(t.icon)}</span><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p></a>`).join('')}</div></section>
 <section class="block band"><div><div class="block-head"><h2>Popular</h2></div><ul class="index-list">${popular.map(row).join('')}</ul></div>
-<div><div class="block-head"><h2>Recently added</h2></div><ul class="plain-list">${recent.map(t => `<li><a href="/${t.id}.html">${esc(t.name)}</a></li>`).join('')}</ul></div></section>
+<div><div class="block-head"><h2>Recently added</h2></div><ul class="plain-list">${recent.map(t => `<li><a href="/${t.id}">${esc(t.name)}</a></li>`).join('')}</ul></div></section>
 <section class="block" id="all-tools"><div class="block-head"><h2>All tools</h2><p>${TOOLS.length} tools in ${CATEGORIES.length} categories</p></div>
 ${CATEGORIES.map(c => {
   const list = TOOLS.filter(t => t.cat === c.id);
@@ -194,7 +195,7 @@ function toolPage(t) {
   const related = same.concat(others).slice(0, 5);
   const body = `
 <div class="wrap">
-<nav class="crumbs" aria-label="Breadcrumb"><a href="/index.html">Home</a> / <a href="/index.html#cat-${cat.id}">${esc(cat.name)}</a> / ${esc(t.name)}</nav>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/#cat-${cat.id}">${esc(cat.name)}</a> / ${esc(t.name)}</nav>
 <header class="tool-head"><h1>${esc(t.name)}</h1><p>${esc(t.intro)}</p></header>
 <div class="tool-layout">
 <div class="tool-main"><div class="tool-card" id="tool-root"><noscript><p class="msg err">This tool needs JavaScript. Please turn it on in your browser settings and reload the page.</p></noscript></div>
@@ -202,7 +203,7 @@ ${t.note ? `<p class="tool-note"><strong>Please note:</strong> ${esc(t.note)}</p
 <aside class="tool-side" aria-label="Help">
 <section><h2>How to use this tool</h2><ol class="steps">${t.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></section>
 <section><h2>Your privacy</h2><p>This tool works inside your browser. What you type is not uploaded, saved or shared.</p></section>
-<section><h2>More tools</h2><ul class="plain-list">${related.map(x => `<li><a href="/${x.id}.html">${esc(x.name)}</a></li>`).join('')}</ul></section>
+<section><h2>More tools</h2><ul class="plain-list">${related.map(x => `<li><a href="/${x.id}">${esc(x.name)}</a></li>`).join('')}</ul></section>
 </aside>
 </div>
 </div>`;
@@ -252,7 +253,7 @@ const PAGES = {
 <h2>About the design</h2>
 <p>The look of the site is built on the golden ratio (about 1.618) and the Fibonacci numbers. Columns split in that ratio, type sizes step by it, and spacing follows the Fibonacci sequence. The maths is there to keep things balanced. It should never get in the way of the tools. The three figures below show where it comes from.</p>
 <h2>Tell us what you need</h2>
-<p>Found a mistake, or want a new tool? Please visit our <a href="/contact.html">contact page</a>.</p>`
+<p>Found a mistake, or want a new tool? Please visit our <a href="/contact">contact page</a>.</p>`
   },
   contact: {
     title: 'Contact AllTools Hub', desc: 'Report a bug, ask a question, suggest a new tool or discuss privacy matters for AllTools Hub.',
@@ -261,7 +262,7 @@ const PAGES = {
 <h2>How to reach us</h2>
 <ul>
 <li><strong>Email:</strong> For general inquiries, feedback or privacy questions, write to us at <a href="mailto:smitbarot106@gmail.com">smitbarot106@gmail.com</a>.</li>
-<li><strong>GitHub Issues:</strong> For bug reports, calculation errors or technical suggestions, open an issue on our project tracker: <a href="https://github.com/smitbarot106-lang/AllTools-Hub/issues" rel="noopener" target="_blank">github.com/smitbarot106-lang/AllTools-Hub/issues</a> (requires a free GitHub account).</li>
+<li><strong>GitHub Issues:</strong> For bug reports, calculation errors or technical suggestions, open an issue on our project tracker: <a href="https://github.com/smitbarot106-lang/AllTools-Hub/issues" rel="noopener noreferrer" target="_blank">github.com/smitbarot106-lang/AllTools-Hub/issues</a> (requires a free GitHub account).</li>
 </ul>
 <h2>What to include in a bug report</h2>
 <ul>
@@ -288,20 +289,20 @@ const PAGES = {
 <li><strong>Current status:</strong> AllTools Hub is currently under review by Google AdSense. Advertisements are not yet actively being served on the website.</li>
 <li><strong>Prospective ad serving and cookies:</strong> Once our website is approved and advertising begins, third-party vendors, including Google, will use cookies to serve ads based on your prior visits to this website or other websites on the internet.</li>
 <li><strong>Personalized advertising:</strong> Google's use of advertising cookies enables it and its partners to serve ads to you based on your visit to AllTools Hub and/or other sites across the internet.</li>
-<li><strong>Opt-out choices:</strong> You can opt out of personalized advertising at any time by visiting <a href="https://adssettings.google.com/" rel="noopener" target="_blank">Google Ads Settings</a>. You can also opt out of third-party advertising cookies by visiting <a href="https://www.aboutads.info/choices/" rel="noopener" target="_blank">aboutads.info/choices</a> or <a href="https://www.youronlinechoices.com/" rel="noopener" target="_blank">youronlinechoices.com</a>.</li>
+<li><strong>Opt-out choices:</strong> You can opt out of personalized advertising at any time by visiting <a href="https://adssettings.google.com/" rel="noopener noreferrer" target="_blank">Google Ads Settings</a>. You can also opt out of third-party advertising cookies by visiting <a href="https://www.aboutads.info/choices/" rel="noopener noreferrer" target="_blank">aboutads.info/choices</a> or <a href="https://www.youronlinechoices.com/" rel="noopener noreferrer" target="_blank">youronlinechoices.com</a>.</li>
 </ul>
 <h2>Web analytics</h2>
-<p>We use Cloudflare Web Analytics to understand website traffic, page views and performance metrics (such as page load speeds). Cloudflare Web Analytics is privacy-first: it measures non-personal aggregated website usage without using cookies, without using fingerprinting, and without collecting personal data across websites. For more details on Cloudflare's privacy practices, please see the <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener" target="_blank">Cloudflare Privacy Policy</a>.</p>
+<p>We use Cloudflare Web Analytics to understand website traffic, page views and performance metrics (such as page load speeds). Cloudflare Web Analytics is privacy-first: it measures non-personal aggregated website usage without using cookies, without using fingerprinting, and without collecting personal data across websites. For more details on Cloudflare's privacy practices, please see the <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer" target="_blank">Cloudflare Privacy Policy</a>.</p>
 <h2>Local storage on your device</h2>
 <p>We do not use cookies for site functionality. Our website uses your browser's local storage (<code>localStorage</code>) solely to remember your preferred theme (<code>light</code> or <code>dark</code> mode). This setting stays on your device, contains no personal information, and can be cleared at any time in your browser settings.</p>
 <h2>Hosting and security</h2>
-<p>This website is hosted on Cloudflare Pages. As a reverse proxy and content delivery network (CDN), Cloudflare processes standard technical network connection data (such as visitor IP addresses, browser user agent strings and requested URLs) to route traffic and protect the site against attacks. We do not maintain or store access server logs directly. For details, please see the <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener" target="_blank">Cloudflare Privacy Policy</a>.</p>
+<p>This website is hosted on Cloudflare Pages. As a reverse proxy and content delivery network (CDN), Cloudflare processes standard technical network connection data (such as visitor IP addresses, browser user agent strings and requested URLs) to route traffic and protect the site against attacks. We do not maintain or store access server logs directly. For details, please see the <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer" target="_blank">Cloudflare Privacy Policy</a>.</p>
 <h2>External links</h2>
 <p>Our website links to external platforms such as GitHub. We are not responsible for the privacy practices of external websites.</p>
 <h2>Changes to this policy</h2>
 <p>If our advertising status changes or if we introduce new features, we will update this page and revise the date above.</p>
 <h2>Questions</h2>
-<p>If you have any questions about this privacy policy, please email us at <a href="mailto:smitbarot106@gmail.com">smitbarot106@gmail.com</a> or visit our <a href="/contact.html">contact page</a>.</p>`
+<p>If you have any questions about this privacy policy, please email us at <a href="mailto:smitbarot106@gmail.com">smitbarot106@gmail.com</a> or visit our <a href="/contact">contact page</a>.</p>`
   },
   terms: {
     title: 'Terms and Conditions - AllTools Hub', desc: 'The terms for using AllTools Hub and its free online tools.',
@@ -320,7 +321,7 @@ const PAGES = {
 <h2>Changes</h2>
 <p>We may change the website, the tools or these terms at any time. The date above shows the latest update.</p>
 <h2>Contact</h2>
-<p>Questions about these terms? Please use our <a href="/contact.html">contact page</a>.</p>`
+<p>Questions about these terms? Please use our <a href="/contact">contact page</a>.</p>`
   },
   disclaimer: {
     title: 'Disclaimer - AllTools Hub', desc: 'Important notes about the calculators and tools on AllTools Hub. Results are for information only.',
@@ -333,7 +334,7 @@ const PAGES = {
 <h2>Security tools</h2>
 <p>The password generator creates random passwords in your browser. You are responsible for keeping your passwords safe. Base64 is an encoding, not encryption, and does not protect secret information.</p>
 <h2>Accuracy</h2>
-<p>We test our tools, but mistakes can still happen. If you find one, please tell us on the <a href="/contact.html">contact page</a>.</p>`
+<p>We test our tools, but mistakes can still happen. If you find one, please tell us on the <a href="/contact">contact page</a>.</p>`
   }
 };
 
@@ -344,8 +345,8 @@ function infoPage(name) {
 
 function notFound() {
   write('404.html', layout({
-    title: 'Page not found - AllTools Hub', desc: 'This page could not be found.', path: '/404.html', noindex: true,
-    body: `<div class="wrap"><div class="prose notfound"><div class="nf-art" aria-hidden="true">${ART}</div><h1>Page not found</h1><p>The page you are looking for does not exist or has moved.</p><p><a class="btn" href="/index.html">Go to the homepage</a></p></div></div>`
+    title: 'Page not found - AllTools Hub', desc: 'This page could not be found.', path: '/404', noindex: true,
+    body: `<div class="wrap"><div class="prose notfound"><div class="nf-art" aria-hidden="true">${ART}</div><h1>Page not found</h1><p>The page you are looking for does not exist or has moved.</p><p><a class="btn" href="/">Go to the homepage</a></p></div></div>`
   }));
 }
 
@@ -355,10 +356,12 @@ function seoFiles() {
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
   write('_headers', `/*
+  Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; style-src 'self'; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 `);
 }
 
@@ -367,4 +370,9 @@ TOOLS.forEach(toolPage);
 Object.keys(PAGES).forEach(infoPage);
 notFound();
 seoFiles();
-console.log('Built ' + (TOOLS.length + Object.keys(PAGES).length + 2) + ' pages for ' + TOOLS.length + ' tools.');
+if (USE_DIST) {
+  ['style.css', 'site.js', 'tool.js', 'tools.js', 'home.js'].forEach(asset => {
+    fs.copyFileSync(path.join(ROOT, asset), path.join(OUT_DIR, asset));
+  });
+}
+console.log('Built ' + (TOOLS.length + Object.keys(PAGES).length + 2) + ' pages for ' + TOOLS.length + ' tools' + (USE_DIST ? ' into dist/.' : '.'));

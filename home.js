@@ -13,7 +13,7 @@
 
   function card(t) {
     var li = document.createElement('li'), a = document.createElement('a');
-    a.href = '/' + t.id + '.html';
+    a.href = '/' + t.id;
     [['g', t.icon], ['n', t.name], ['d', t.desc]].forEach(function (p) {
       var s = document.createElement('span'); s.className = p[0]; s.textContent = p[1];
       if (p[0] === 'g') s.setAttribute('aria-hidden', 'true');
@@ -50,5 +50,5 @@
   });
   q.addEventListener('keydown', function (e) { if (e.key === 'Escape') { q.value = ''; sync(); search(); } });
   var params = new URLSearchParams(location.search);
-  if (params.get('q')) { q.value = params.get('q'); sync(); search(); }
+  if (params.get('q')) { q.value = params.get('q').slice(0, 120); sync(); search(); }
 })();

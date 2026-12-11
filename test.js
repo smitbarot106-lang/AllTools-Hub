@@ -195,5 +195,12 @@ throws('rng decimal', () => call('random-number-generator', { min: '1.5', max: '
 throws('rng empty', () => call('random-number-generator', { min: '' }), 'smallest');
 throws('rng count', () => call('random-number-generator', { n: '5000' }), '1000 or less');
 
+// security & input bound checks
+throws('age invalid date', () => call('age-calculator', { dob: '2020-02-31' }), 'valid date of birth');
+throws('age bad format', () => call('age-calculator', { dob: 'not-a-date' }), 'valid date of birth');
+eq('slug untrusted sep coerced safely', call('text-to-slug', { text: '--Hello--', sep: '.*' }).text, 'hello');
+throws('oversized text rejected', () => call('word-counter', { text: 'a'.repeat(500001) }), 'too large');
+throws('oversized json rejected', () => call('json-formatter', { text: 'a'.repeat(500001) }), 'too large');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
