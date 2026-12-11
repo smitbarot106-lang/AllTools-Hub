@@ -8,6 +8,7 @@ const { TOOLS, CATEGORIES } = require('./tools.js');
 
 const ROOT = __dirname;
 const USE_DIST = process.argv.includes('--dist');
+const NO_HEADERS = process.argv.includes('--no-headers') || Boolean(process.env.VERCEL);
 const OUT_DIR = USE_DIST ? path.join(ROOT, 'dist') : ROOT;
 const SITE = 'https://alltools-hub.pages.dev';
 const TODAY = '2026-11-14';
@@ -355,7 +356,8 @@ function seoFiles() {
   const urls = ['/'].concat(TOOLS.map(t => `/${t.id}`), Object.keys(PAGES).map(n => `/${n}`));
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
-  write('_headers', `/*
+  if (!NO_HEADERS) {
+    write('_headers', `/*
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
@@ -363,6 +365,7 @@ function seoFiles() {
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
   Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 `);
+  }
 }
 
 home();
